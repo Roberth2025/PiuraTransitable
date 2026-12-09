@@ -55,7 +55,7 @@ ol,ul{margin:0;padding-left:20px}li{margin:3px 0}
 </section></main>
 <script>
 const N=[["Piura Centro",330,260],["Castilla",410,320],["26 de Octubre",255,185],["Cura Mori",330,395],["Catacaos",205,350],["Sechura",80,440],["Paita",70,200],["Sullana",290,60],["Tambogrande",570,150],["Chulucanas",620,320]];
-const E=[[0,1,6,"Puente Bolognesi"],[2,1,14,"Puente Cáceres"],[0,2,7,"Av. Sánchez Cerro"],[0,3,12,"Piura a Cura Mori"],[0,4,20,"Piura a Catacaos"],[3,4,10,"Cura Mori a Catacaos"],[4,5,35,"Catacaos a Sechura"],[3,5,40,"Cura Mori a Sechura"],[0,7,40,"Panamericana Norte"],[2,7,38,"Vía alterna a Sullana"],[7,6,40,"Sullana a Paita"],[0,6,55,"Piura a Paita"],[1,8,45,"Castilla a Tambogrande"],[1,9,50,"Castilla a Chulucanas"],[8,9,35,"Tambogrande a Chulucanas"],[7,8,60,"Sullana a Tambogrande"]];
+const E=[[0,1,6,"Puente Bolognesi"],[2,1,14,"Puente Cáceres"],[0,2,7,"Av. Sánchez Cerro"],[0,3,12,"Piura a Cura Mori"],[0,4,20,"Piura a Catacaos"],[3,4,10,"Cura Mori a Catacaos"],[4,5,35,"Catacaos a Sechura"],[3,5,40,"Cura Mori a Sechura"],[2,7,38,"Panamericana Norte (Sullana a 26 de Octubre)"],[7,6,40,"Sullana a Paita"],[0,6,55,"Piura a Paita"],[1,8,45,"Castilla a Tambogrande"],[1,9,50,"Castilla a Chulucanas"],[8,9,35,"Tambogrande a Chulucanas"],[7,8,60,"Sullana a Tambogrande"]];
 const adj=N.map(()=>[]);E.forEach(([a,b],i)=>{adj[a].push([b,i]);adj[b].push([a,i])});
 const FAC=[1,2.5,Infinity],ES=["Libre","Restringida","Cerrada"];
 let es,fl,ay,sel=null,logs=[];
@@ -69,7 +69,7 @@ function qs(a,key){if(a.length<2)return a;const p=key(a[Math.floor(Math.random()
 return[...qs(a.filter(x=>key(x)>p),key),...a.filter(x=>key(x)===p),...qs(a.filter(x=>key(x)<p),key)]}
 function log(m){logs.unshift(m);logs=logs.slice(0,5)}
 function esc(on){es=E.map(()=>0);fl=N.map(()=>0);ay=N.map(()=>0);
-if(on){[[4,2],[6,2],[7,2],[13,1],[0,1]].forEach(([e,s])=>es[e]=s);[4,5,3].forEach(i=>fl[i]=1);ay[4]=3;ay[5]=3;ay[3]=2;ay[8]=1;ay[9]=2;log("Escenario cargado: lluvias intensas.")}else log("Todo restablecido a condición normal.");sel=null;draw()}
+if(on){[[4,2],[6,2],[7,2],[12,1],[0,1]].forEach(([e,s])=>es[e]=s);[4,5,3].forEach(i=>fl[i]=1);ay[4]=3;ay[5]=3;ay[3]=2;ay[8]=1;ay[9]=2;log("Escenario cargado: lluvias intensas.")}else log("Todo restablecido a condición normal.");sel=null;draw()}
 function setE(i,s){es[i]=s;log(`${E[i][3]}: ${ES[s].toLowerCase()}.`);draw()}
 function setF(i){fl[i]=fl[i]?0:1;log(`${N[i][0]}: ${fl[i]?"marcado como inundado":"ya no está inundado"}.`);draw()}
 function setA(i,v){ay[i]=v;log(`${N[i][0]}: ${v?"necesita ayuda, nivel "+v:"sin pedido de ayuda"}.`);draw()}
