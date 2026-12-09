@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Piura Transitable: monitor de vías ante El Niño</title>
+<meta name="claude:search" content="Tablero interactivo con un mapa esquemático de Piura y sus distritos. Permite marcar calles como libres, restringidas o cerradas por lluvias e inundaciones, marcar sectores que piden ayuda, y calcula la ruta más corta con Dijkstra. Parecido a Aguaita.pe; sirve de demo para un curso de algoritmos.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8edf0;--card:#fbfcfd;--ink:#14232e;--mut:#5a6b78;--line:#c7d1d8;--ok:#1f8a4c;--warn:#c98400;--bad:#c62f2f;--route:#0b5fd1;--land:#f1f4ee;--river:#a9d3ee;--flood:#7db8e8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e161c;--card:#16222b;--ink:#e6eef3;--mut:#93a6b3;--line:#2b3b47;--ok:#4cc38a;--warn:#f0b43c;--bad:#ff6b6b;--route:#6aa9ff;--land:#1a2a30;--river:#2c5a7a;--flood:#2f6f9f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e161c;--card:#16222b;--ink:#e6eef3;--mut:#93a6b3;--line:#2b3b47;--ok:#4cc38a;--warn:#f0b43c;--bad:#ff6b6b;--route:#6aa9ff;--land:#1a2a30;--river:#2c5a7a;--flood:#2f6f9f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Atkinson Hyperlegible",system-ui,Segoe UI,Arial,sans-serif}
+header{padding:14px 18px 6px}
+h1{font-size:21px;margin:0}
+header p{margin:2px 0 0;color:var(--mut);font-size:13px;max-width:70ch}
+.kpis{display:flex;flex-wrap:wrap;gap:8px;padding:8px 18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);padding:6px 12px;border-radius:4px}
+.kpi b{font-size:20px;display:block;line-height:1.1}
+main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:14px;padding:6px 18px 24px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 8px}
+svg{width:100%;height:auto;display:block;background:var(--land);border:1px solid var(--line);border-radius:4px}
+svg text{font-family:inherit;fill:var(--ink)}
+.eh{cursor:pointer}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--mut);margin-top:8px}
+.lg i{display:inline-block;width:22px;height:0;border-top:4px solid;vertical-align:middle;margin-right:5px}
+select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 9px}
+button{cursor:pointer}button:hover{border-color:var(--route)}
+button.on{background:var(--route);color:#fff;border-color:var(--route)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--route);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.res{border-left:5px solid var(--route);padding:6px 10px;background:var(--bg);border-radius:3px}
+.res.bad{border-color:var(--bad)}
+.res b{font-size:22px}
+ol,ul{margin:0;padding-left:20px}li{margin:3px 0}
+.sm{font-size:12.5px;color:var(--mut)}
+.pl{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;margin:3px 0}
+</style></head><body>
+<header><h1>Piura transitable: monitor de vías ante El Niño</h1>
+<p>Marca calles y sectores afectados y obtén la ruta más corta para llevar ayuda. Esquema referencial con datos simulados para práctica, no es información oficial.</p></header>
+<div class="kpis" id="kpis"></div>
+<main>
+<section><svg id="map" viewBox="0 0 700 500" role="img" aria-label="Mapa esquemático de Piura"></svg>
+<div class="lg"><span><i style="border-color:var(--ok)"></i>Libre</span><span><i style="border-color:var(--warn)"></i>Restringida (x2,5 tiempo)</span><span><i style="border-color:var(--bad);border-top-style:dashed"></i>Cerrada</span><span><i style="border-color:var(--route)"></i>Ruta sugerida</span><span>Círculo celeste: sector inundado (+10 min)</span></div>
+<p class="sm">Toca una calle o un sector en el mapa para editar su estado.</p></section>
+<section>
+<div class="card"><h2>Ruta más corta</h2>
+<div class="row"><label>Desde <select id="o"></select></label><label>Hasta <select id="d"></select></label></div>
+<div id="route"></div></div>
+<div class="card"><h2 id="eh">Editar elemento</h2><div id="edit" class="sm">Selecciona una calle o un sector en el mapa.</div></div>
+<div class="card"><h2>Sectores que necesitan ayuda (por prioridad)</h2><div id="prio"></div></div>
+<div class="card"><h2>Escenarios y registro</h2><div class="row"><button onclick="esc(1)">Simular lluvias intensas</button><button onclick="esc(0)">Restablecer todo</button></div><ul id="log" class="sm"></ul></div>
+</section></main>
+<script>
+const N=[["Piura Centro",330,260],["Castilla",410,320],["26 de Octubre",255,185],["Cura Mori",330,395],["Catacaos",205,350],["Sechura",80,440],["Paita",70,200],["Sullana",290,60],["Tambogrande",570,150],["Chulucanas",620,320]];
+const E=[[0,1,6,"Puente Bolognesi"],[2,1,14,"Puente Cáceres"],[0,2,7,"Av. Sánchez Cerro"],[0,3,12,"Piura a Cura Mori"],[0,4,20,"Piura a Catacaos"],[3,4,10,"Cura Mori a Catacaos"],[4,5,35,"Catacaos a Sechura"],[3,5,40,"Cura Mori a Sechura"],[0,7,40,"Panamericana Norte"],[2,7,38,"Vía alterna a Sullana"],[7,6,40,"Sullana a Paita"],[0,6,55,"Piura a Paita"],[1,8,45,"Castilla a Tambogrande"],[1,9,50,"Castilla a Chulucanas"],[8,9,35,"Tambogrande a Chulucanas"],[7,8,60,"Sullana a Tambogrande"]];
+const adj=N.map(()=>[]);E.forEach(([a,b],i)=>{adj[a].push([b,i]);adj[b].push([a,i])});
+const FAC=[1,2.5,Infinity],ES=["Libre","Restringida","Cerrada"];
+let es,fl,ay,sel=null,logs=[];
+const $=id=>document.getElementById(id);
+function cost(e,j,us){const b=E[e][2];return us?b*FAC[es[e]]+(fl[j]?10:0):b}
+function dij(s,us=true){const n=N.length,d=Array(n).fill(Infinity),pn=Array(n).fill(-1),pe=Array(n).fill(-1),v=Array(n).fill(false);d[s]=0;
+for(let k=0;k<n;k++){let u=-1;for(let i=0;i<n;i++)if(!v[i]&&(u<0||d[i]<d[u]))u=i;if(d[u]===Infinity)break;v[u]=true;
+for(const[j,e]of adj[u]){const w=d[u]+cost(e,j,us);if(w<d[j]){d[j]=w;pn[j]=u;pe[j]=e}}}return{d,pn,pe}}
+function path(r,t){const ns=[],eds=[];for(let x=t;x!==-1;x=r.pn[x]){ns.unshift(x);if(r.pe[x]>=0)eds.unshift(r.pe[x])}return{ns,eds}}
+function qs(a,key){if(a.length<2)return a;const p=key(a[Math.floor(Math.random()*a.length)]);
+return[...qs(a.filter(x=>key(x)>p),key),...a.filter(x=>key(x)===p),...qs(a.filter(x=>key(x)<p),key)]}
+function log(m){logs.unshift(m);logs=logs.slice(0,5)}
+function esc(on){es=E.map(()=>0);fl=N.map(()=>0);ay=N.map(()=>0);
+if(on){[[4,2],[6,2],[7,2],[13,1],[0,1]].forEach(([e,s])=>es[e]=s);[4,5,3].forEach(i=>fl[i]=1);ay[4]=3;ay[5]=3;ay[3]=2;ay[8]=1;ay[9]=2;log("Escenario cargado: lluvias intensas.")}else log("Todo restablecido a condición normal.");sel=null;draw()}
+function setE(i,s){es[i]=s;log(`${E[i][3]}: ${ES[s].toLowerCase()}.`);draw()}
+function setF(i){fl[i]=fl[i]?0:1;log(`${N[i][0]}: ${fl[i]?"marcado como inundado":"ya no está inundado"}.`);draw()}
+function setA(i,v){ay[i]=v;log(`${N[i][0]}: ${v?"necesita ayuda, nivel "+v:"sin pedido de ayuda"}.`);draw()}
+function pick(t,i){sel={t,i};draw()}
+function draw(){const o=+$("o").value||0,dd=+$("d").value||0,r=dij(o),base=dij(o,false),R=path(r,dd);
+const ok=r.d[dd]<Infinity,onR=new Set(ok?R.eds:[]);
+let s=`<path d="M470 0C440 120 372 215 372 275S345 410 255 500" fill="none" stroke="var(--river)" stroke-width="16" stroke-linecap="round"/><text x="445" y="95" font-size="12" fill-opacity=".7" transform="rotate(62 445 95)">Río Piura</text>`;
+E.forEach(([a,b,m,nm],i)=>{const[A,B]=[N[a],N[b]],st=es[i],c=["var(--ok)","var(--warn)","var(--bad)"][st],mx=(A[1]+B[1])/2,my=(A[2]+B[2])/2;
+s+=`<line x1="${A[1]}" y1="${A[2]}" x2="${B[1]}" y2="${B[2]}" stroke="${c}" stroke-width="${sel&&sel.t=="e"&&sel.i==i?7:4}" ${st==2?'stroke-dasharray="7 6"':""}/>`;
+if(onR.has(i))s+=`<line x1="${A[1]}" y1="${A[2]}" x2="${B[1]}" y2="${B[2]}" stroke="var(--route)" stroke-width="10" stroke-opacity=".55" stroke-linecap="round"/>`;
+s+=`<g class="eh" onclick="pick('e',${i})"><line x1="${A[1]}" y1="${A[2]}" x2="${B[1]}" y2="${B[2]}" stroke="transparent" stroke-width="22"><title>${nm}</title></line><rect x="${mx-15}" y="${my-9}" width="30" height="18" rx="3" fill="var(--card)" stroke="${c}"/><text x="${mx}" y="${my+4}" font-size="11" text-anchor="middle">${st==2?"✕":Math.round(m*FAC[st])}</text></g>`});
+N.forEach(([nm,x,y],i)=>{const iso=r.d[i]===Infinity,isS=sel&&sel.t=="n"&&sel.i==i;
+s+=`<g class="eh" onclick="pick('n',${i})" tabindex="0" role="button" aria-label="${nm}" onkeydown="if(event.key=='Enter')pick('n',${i})"><circle cx="${x}" cy="${y}" r="${fl[i]?24:18}" fill="${fl[i]?"var(--flood)":"var(--card)"}" fill-opacity="${fl[i]?.6:1}" stroke="${iso?"var(--bad)":"var(--ink)"}" stroke-width="${isS?4:2}" ${iso?'stroke-dasharray="4 3"':""}/>
+<text x="${x}" y="${y+4}" font-size="11" text-anchor="middle" font-weight="700">${i==o?"Ⓞ":i==dd?"Ⓓ":""}</text>${ay[i]?`<circle cx="${x+15}" cy="${y-15}" r="10" fill="var(--warn)"/><text x="${x+15}" y="${y-11}" font-size="12" text-anchor="middle" font-weight="700" style="fill:#000">${ay[i]}</text>`:""}
+<text x="${x}" y="${y+36}" font-size="12.5" text-anchor="middle" font-weight="700">${nm}</text></g>`});
+$("map").innerHTML=s;
+// ruta
+const dn=Math.round(r.d[dd]),bn=Math.round(base.d[dd]);
+$("route").innerHTML=o==dd?`<p class="sm">Elige dos sectores distintos.</p>`:ok?`<div class="res"><b>${dn} min</b> ${dn>bn?`<span class="sm">(+${dn-bn} min frente a condición normal: ${bn} min)</span>`:`<span class="sm">(igual que en condición normal)</span>`}<br>${R.ns.map(i=>N[i][0]).join(" → ")}</div>`:`<div class="res bad"><b>Sin acceso</b><br>No existe ruta transitable hacia ${N[dd][0]}. Evalúa ayuda aérea o reabrir una vía.</div>`;
+// kpis
+const cer=es.filter(x=>x==2).length,aisl=r.d.filter(x=>x===Infinity).length,pid=ay.filter(x=>x>0).length;
+$("kpis").innerHTML=[["Calles cerradas",cer,"var(--bad)"],["Calles restringidas",es.filter(x=>x==1).length,"var(--warn)"],["Sectores inundados",fl.reduce((a,b)=>a+b,0),"var(--flood)"],["Sectores pidiendo ayuda",pid,"var(--warn)"],["Sin acceso desde "+N[o][0],aisl,"var(--bad)"]].map(([t,v,c])=>`<div class="kpi" style="--c:${c}"><b>${v}</b>${t}</div>`).join("");
+// prioridad
+const L=qs(N.map((_,i)=>i).filter(i=>ay[i]>0&&i!=o),i=>ay[i]*1000-Math.min(r.d[i],900));
+$("prio").innerHTML=L.length?L.map(i=>`<button class="pl" onclick="$('d').value=${i};draw()"><span><b>${N[i][0]}</b> nivel ${ay[i]}</span><span>${r.d[i]===Infinity?"sin acceso":Math.round(r.d[i])+" min"}</span></button>`).join("")+`<p class="sm">Orden: mayor nivel primero y, a igual nivel, el más cercano a ${N[o][0]}. Toca uno para ver su ruta.</p>`:`<p class="sm">Ningún sector ha pedido ayuda. Marca uno desde el mapa.</p>`;
+// edición
+if(sel){if(sel.t=="e"){const i=sel.i;$("eh").textContent="Calle: "+E[i][3];$("edit").innerHTML=`<p>Tiempo normal: ${E[i][2]} min. Estado actual: <b>${ES[es[i]]}</b>.</p><div class="row">${ES.map((n,k)=>`<button class="${es[i]==k?"on":""}" onclick="setE(${i},${k})">${n}</button>`).join("")}</div>`}
+else{const i=sel.i;$("eh").textContent="Sector: "+N[i][0];$("edit").innerHTML=`<div class="row"><button class="${fl[i]?"on":""}" onclick="setF(${i})">${fl[i]?"Inundado":"Marcar inundado"}</button></div><p class="sm" style="margin:6px 0 2px">Nivel de ayuda (0 = ninguna, 3 = urgente)</p><div class="row">${[0,1,2,3].map(k=>`<button class="${ay[i]==k?"on":""}" onclick="setA(${i},${k})">${k}</button>`).join("")}</div><div class="row"><button onclick="$('o').value=${i};draw()">Usar como origen</button><button onclick="$('d').value=${i};draw()">Usar como destino</button></div>`}}
+$("log").innerHTML=logs.map(l=>`<li>${l}</li>`).join("")}
+$("o").innerHTML=$("d").innerHTML=N.map((n,i)=>`<option value="${i}">${n[0]}</option>`).join("");$("d").value=4;
+$("o").onchange=$("d").onchange=draw;esc(1);
+</script></body></html>
